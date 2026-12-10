@@ -1,0 +1,63 @@
+{
+  "name": "@protronic/md-preview",
+  "version": "1.0.0",
+  "description": "OpenCloud web extension that previews Markdown files the way GitHub renders them, including relative images and links",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "vite build",
+    "check:types": "vue-tsc --noEmit -p tsconfig.app.json",
+    "test": "vitest run",
+    "check": "pnpm run build && pnpm run check:types && pnpm run test",
+    "harness": "vite --config vite.harness.config.ts",
+    "harness:run": "node test/harness/run-harness.mjs"
+  },
+  "keywords": [
+    "opencloud",
+    "markdown",
+    "github",
+    "viewer"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@wooorm/starry-night": "3.12.0",
+    "github-markdown-css": "5.9.0",
+    "github-slugger": "2.0.0",
+    "hast-util-sanitize": "5.0.2",
+    "hast-util-to-html": "9.0.7",
+    "hast-util-to-string": "3.0.1",
+    "hastscript": "9.0.3",
+    "katex": "0.16.47",
+    "mermaid": "12.4.1",
+    "rehype-katex": "7.0.1",
+    "rehype-raw": "7.0.0",
+    "rehype-sanitize": "6.0.0",
+    "remark-gemoji": "8.0.0",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.2.0",
+    "vscode-oniguruma": "2.0.1",
+    "vue": "3.5.43"
+  },
+  "devDependencies": {
+    "@opencloud-eu/extension-sdk": "8.3.0",
+    "@opencloud-eu/tsconfig": "7.4.0",
+    "@opencloud-eu/web-client": "8.3.0",
+    "@opencloud-eu/web-pkg": "8.3.0",
+    "@types/hast": "3.0.5",
+    "@types/mdast": "4.0.4",
+    "@vitejs/plugin-vue": "6.0.9",
+    "playwright-core": "1.63.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.0",
+    "vitest": "4.1.11",
+    "vue-router": "5.3.1",
+    "vue-tsc": "3.3.11",
+    "vue3-gettext": "4.0.1"
+  },
+  "packageManager": "pnpm@10.33.3"
+}

@@ -1,0 +1,153 @@
+import {
+  type ApplicationInformation,
+  AppWrapperRoute,
+  createFileRouteOptions,
+  createLocationPublic,
+  createLocationSpaces,
+  defineWebApplication,
+  useClientService,
+  useRouter,
+} from '@opencloud-eu/web-pkg';
+import {isPublicSpaceResource} from '@opencloud-eu/web-client';
+import {useGettext} from 'vue3-gettext';
+import App from './App.vue';
+import {isMarkdownPath} from './markdown/paths';
+import {ocContext} from './ocContext';
+
+const appId = 'md-preview';
+
+export default defineWebApplication({
+  setup() {
+    const {$gettext} = useGettext();
+    const routeName = 'md-preview-file';
+
+    try {
+      // Images and other files the document refers to, and the document
+      // itself on reload, come from the same space (a public link's space
+      // too: the WebDAV client sends the link's credentials).
+      const clientService = useClientService();
+      ocContext.readFile = async (space, path) => {
+        const response = await clientService.webdav.getFileContents(
+          space,
+          {path},
+          {responseType: 'arraybuffer', noCache: true},
+        );
+        return response.body as ArrayBuffer;
+      };
+    } catch {
+      ocContext.readFile = undefined;
+    }
+
+    try {
+      // Links to files of the space. Markdown files open in this preview: the
+      // route is built the way the host builds file routes (drive alias plus
+      // fileId). Folders and other files open in the file list, the file
+      // highlighted (as useLinkTargetRoute does it).
+      const clientService = useClientService();
+      const router = useRouter();
+      ocContext.openPath = async (space, path, {hash}) => {
+        let info;
+        try {
+          info = await clientService.webdav.getFileInfo(space, {path});
+        } catch {
+          return false;
+        }
+        if (!info.isFolder && isMarkdownPath(path)) {
+          const route = router.currentRoute.value;
+          // The stale fileId of the current document would send the
+          // AppWrapper's replaceInvalidFileRoute back to the old file.
+          const query = {...route.query};
+          delete query.fileId;
+          if (info.fileId) query.fileId = info.fileId;
+          ocContext.pendingAnchor = hash || undefined;
+          await router.push({
+            name: route.name ?? routeName,
+            params: {...route.params, driveAliasAndItem: space.getDriveAliasAndItem(info)},
+            query,
+          });
+          return true;
+        }
+        const folderPath = info.isFolder ? path : path.slice(0, path.lastIndexOf('/')) || '/';
+        const {params, query} = createFileRouteOptions(space, {
+          path: folderPath,
+          ...(info.isFolder && info.fileId ? {fileId: info.fileId} : {}),
+        });
+        const location = isPublicSpaceResource(space)
+          ? createLocationPublic('files-public-link')
+          : createLocationSpaces('files-spaces-generic');
+        await router.push({
+          ...location,
+          params,
+          query: {...query, ...(!info.isFolder && info.fileId ? {scrollTo: info.fileId} : {})},
+        });
+        return true;
+      };
+    } catch {
+      ocContext.openPath = undefined;
+    }
+
+    try {
+      // The text editor (or another tab) saved the file: the preview follows.
+      // Public links have no event stream; there the button "Neu laden" helps.
+      const clientService = useClientService();
+      const fileEvents = ['file-touched', 'postprocessing-finished', 'item-restored'];
+      ocContext.onFileChanged = (callback) => {
+        const listener = (event: Event): void => {
+          try {
+            const data = JSON.parse((event as MessageEvent).data) as {itemid?: string};
+            if (data.itemid) callback(data.itemid);
+          } catch {
+            // Not a file event.
+          }
+        };
+        const source = clientService.sseAuthenticated;
+        for (const type of fileEvents) source.addEventListener(type, listener);
+        return () => {
+          for (const type of fileEvents) source.removeEventListener(type, listener);
+        };
+      };
+    } catch {
+      ocContext.onFileChanged = undefined;
+    }
+
+    const routes = [
+      {
+        path: '/:driveAliasAndItem(.*)?',
+        name: routeName,
+        component: AppWrapperRoute(App, {
+          applicationId: appId,
+          fileContentOptions: {
+            responseType: 'text',
+          },
+        }),
+        meta: {
+          // Also for recipients of a public link (no login).
+          authContext: 'hybrid',
+          title: $gettext('GitHub-Vorschau'),
+          patchCleanPath: true,
+        },
+      },
+    ];
+
+    // Neither `hasPriority` nor `defaultExtension`: the default action for a
+    // file is the first matching app, and the core text editor registers
+    // `md` and `markdown` before external apps are loaded. The preview is
+    // offered under "Öffnen mit" only.
+    const label = (): string => $gettext('GitHub-Vorschau');
+    const appInfo: ApplicationInformation = {
+      id: appId,
+      name: $gettext('GitHub-Vorschau'),
+      icon: 'markdown',
+      color: '#1f2328',
+      extensions: [
+        {extension: 'md', mimeType: 'text/markdown', routeName, label},
+        {extension: 'markdown', mimeType: 'text/markdown', routeName, label},
+      ],
+    };
+
+    return {
+      appInfo,
+      routes,
+    };
+  },
+});

@@ -1,0 +1,43 @@
+import type {Resource, SpaceResource} from '@opencloud-eu/web-client';
+
+/**
+ * Bridge between the OpenCloud runtime and App.vue. Filled by index.ts when
+ * the extension is registered inside OpenCloud; stays empty outside of it
+ * (the test harness injects mocks). Kept in its own module so App.vue does
+ * not need to import @opencloud-eu/web-pkg, which only exists as a shared
+ * module inside the OpenCloud host.
+ */
+
+/** Reads a file of the space (images, the document on reload); rejects when missing. */
+type ReadFileFn = (space: SpaceResource, path: string) => Promise<ArrayBuffer>;
+
+/**
+ * Follows a link to another file or folder of the space: Markdown files open
+ * in this preview, folders and other files in OpenCloud's file list (the
+ * file highlighted). Resolves to false when the target does not exist.
+ */
+type OpenPathFn = (
+  space: SpaceResource,
+  path: string,
+  options: {hash: string; folder: boolean},
+) => Promise<boolean>;
+
+/**
+ * Subscribes to OpenCloud's change notifications (server-sent events) and
+ * returns the unsubscribe function. The callback gets the id of the changed
+ * item. Not available in public links (no login, no event stream).
+ */
+type OnFileChangedFn = (callback: (itemId: string) => void) => () => void;
+
+export const ocContext: {
+  readFile?: ReadFileFn;
+  openPath?: OpenPathFn;
+  onFileChanged?: OnFileChangedFn;
+  /**
+   * Fragment to scroll to after the next document is shown (a link like
+   * `other.md#section` sets it before navigating).
+   */
+  pendingAnchor?: string;
+} = {};
+
+export type {Resource, SpaceResource};
