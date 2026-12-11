@@ -18,6 +18,19 @@
       </button>
       <button
         type="button"
+        class="md-button md-copy-permalink"
+        :title="permalinkTitle"
+        @click="copyPermalink()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M10.6 13.4a1 1 0 0 1 0-1.4l3.6-3.6a3 3 0 0 1 4.2 4.2l-2.3 2.3-1.4-1.4 2.3-2.3a1 1 0 0 0-1.4-1.4L12 13.4a1 1 0 0 1-1.4 0Zm2.8-2.8a1 1 0 0 1 0 1.4l-3.6 3.6a3 3 0 0 1-4.2-4.2l2.3-2.3 1.4 1.4-2.3 2.3a1 1 0 0 0 1.4 1.4L12 10.6a1 1 0 0 1 1.4 0Z"
+          />
+        </svg>
+        <span class="md-button-label">Permalink kopieren</span>
+      </button>
+      <button
+        type="button"
         class="md-button md-toggle-source"
         :aria-pressed="showSource"
         @click="showSource = !showSource"
@@ -137,7 +150,9 @@ const docPath = computed(() => {
   return `/${props.resource?.name ?? 'README.md'}`;
 });
 const fileName = computed(() => props.resource?.name ?? docPath.value.split('/').pop() ?? '');
+const copied = ref('');
 const statusText = computed(() => {
+  if (copied.value) return copied.value;
   if (reloading.value) return 'Wird neu geladen …';
   if (state.value === 'rendering') return 'Wird dargestellt …';
   return '';
@@ -153,6 +168,68 @@ function detectDark(): boolean {
   if (scheme) return scheme === 'dark';
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
+
+/** Heading the reader jumped to last; goes into the permalink. */
+const currentAnchor = ref('');
+const permalinkTitle = computed(() =>
+  currentAnchor.value
+    ? `Link auf diese Datei in der Vorschau kopieren, mit dem Abschnitt #${currentAnchor.value}`
+    : 'Link auf diese Datei in der Vorschau kopieren',
+);
+
+function setAnchor(anchor: string): void {
+  currentAnchor.value = anchor;
+  ocContext.setRouteAnchor?.(anchor);
+}
+
+function permalink(): string {
+  if (ocContext.permalink) return ocContext.permalink(currentAnchor.value);
+  const url = new URL(window.location.href);
+  url.hash = currentAnchor.value ? encodeURIComponent(currentAnchor.value) : '';
+  return url.href;
+}
+
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // No clipboard API (plain http) or no permission: the old way.
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.append(field);
+    field.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    field.remove();
+    return ok;
+  }
+}
+
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function copyPermalink(): Promise<void> {
+  const link = permalink();
+  clearTimeout(copiedTimer);
+  if (await writeClipboard(link)) {
+    copied.value = 'Permalink kopiert';
+    copiedTimer = setTimeout(() => {
+      copied.value = '';
+    }, 2500);
+  } else {
+    notice.value = `Kopieren nicht möglich, bitte von Hand kopieren: ${link}`;
+  }
+}
+
+/** Document of the last render: another document starts without heading. */
+let renderedPath = '';
 
 const images = new ImageCache();
 let renderToken = 0;
@@ -175,6 +252,9 @@ async function render(): Promise<void> {
     unknownLanguages.value = result.unknownLanguages;
     const anchor = ocContext.pendingAnchor;
     ocContext.pendingAnchor = undefined;
+    if (anchor !== undefined) currentAnchor.value = anchor;
+    else if (renderedPath !== docPath.value) currentAnchor.value = '';
+    renderedPath = docPath.value;
     if (anchor) scrollToAnchor(bodyElement.value, anchor);
     else if (canvasElement.value) canvasElement.value.scrollTop = scrollTop;
     await enhance(bodyElement.value, {readFile: readSpaceFile, dark: dark.value, isCurrent}, images);
@@ -222,14 +302,15 @@ async function onDocumentClick(event: MouseEvent): Promise<void> {
   const {mdAnchor, mdPath, mdHash, mdFolder} = link.dataset;
   if (mdAnchor !== undefined) {
     event.preventDefault();
-    if (!scrollToAnchor(root, mdAnchor) && mdAnchor) notice.value = `Sprungziel nicht gefunden: #${mdAnchor}`;
+    if (scrollToAnchor(root, mdAnchor)) setAnchor(mdAnchor);
+    else if (mdAnchor) notice.value = `Sprungziel nicht gefunden: #${mdAnchor}`;
     return;
   }
   if (mdPath === undefined) return;
   // Space paths are no URLs of this page: always handled here.
   event.preventDefault();
   if (mdPath === docPath.value) {
-    if (mdHash) scrollToAnchor(root, mdHash);
+    if (mdHash && scrollToAnchor(root, mdHash)) setAnchor(mdHash);
     return;
   }
   if (!ocContext.openPath || !props.space) {
@@ -246,6 +327,9 @@ let unsubscribeChanges: (() => void) | undefined;
 let changeTimer: ReturnType<typeof setTimeout> | undefined;
 
 onMounted(() => {
+  // Opened through a permalink with a heading: jump there.
+  const routeAnchor = ocContext.routeAnchor?.();
+  if (routeAnchor && ocContext.pendingAnchor === undefined) ocContext.pendingAnchor = routeAnchor;
   void render();
   themeObserver = new MutationObserver(() => {
     dark.value = detectDark();
@@ -270,6 +354,7 @@ onBeforeUnmount(() => {
   themeObserver?.disconnect();
   unsubscribeChanges?.();
   clearTimeout(changeTimer);
+  clearTimeout(copiedTimer);
   images.clear();
 });
 

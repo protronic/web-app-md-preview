@@ -29,10 +29,23 @@ type OpenPathFn = (
  */
 type OnFileChangedFn = (callback: (itemId: string) => void) => () => void;
 
+/**
+ * Absolute link to this document in the preview, for sharing: the current
+ * route with the file id only (the id keeps the link working after a rename
+ * or move; the folder the sender came from means nothing to the recipient)
+ * and the given heading as fragment.
+ */
+type PermalinkFn = (anchor: string) => string;
+
 export const ocContext: {
   readFile?: ReadFileFn;
   openPath?: OpenPathFn;
   onFileChanged?: OnFileChangedFn;
+  permalink?: PermalinkFn;
+  /** Fragment of the current URL (without `#`), e.g. from an opened permalink. */
+  routeAnchor?: () => string;
+  /** Shows the heading the reader jumped to in the URL (replaces, no history entry). */
+  setRouteAnchor?: (anchor: string) => void;
   /**
    * Fragment to scroll to after the next document is shown (a link like
    * `other.md#section` sets it before navigating).

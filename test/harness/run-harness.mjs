@@ -182,6 +182,15 @@ try {
   // The footnotes end the document: scrolled into view, not necessarily to the top.
   check(footnoteTop !== null && footnoteTop >= 0 && footnoteTop < 820, `footnote link should scroll, top ${footnoteTop}`);
 
+  // 7b. "Permalink kopieren": the link of this preview plus the heading jumped to last.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.click('a[href="#mathematik"]');
+  await page.click('.md-copy-permalink');
+  const permalink = await page.evaluate(() => navigator.clipboard.readText());
+  check(permalink.endsWith('#mathematik'), `permalink should carry the heading, got ${permalink}`);
+  check(permalink.startsWith(BASE), `permalink should point to this preview, got ${permalink}`);
+  check((await page.locator('.md-status').textContent()).includes('Permalink kopiert'), 'copy should be confirmed');
+
   // 8. External links open in a new tab without opener.
   const externalLink = await page.evaluate(() => {
     const link = [...document.querySelectorAll('.markdown-body a')].find((a) => a.textContent === 'OpenCloud');

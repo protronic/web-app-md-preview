@@ -51,6 +51,13 @@ GitHub; Abweichungen möglich“. Speichert jemand die Datei (z. B. im Textedito
 in einem anderen Tab), lädt die Vorschau sie von selbst neu; in öffentlichen
 Links (ohne Ereignisstrom) hilft „Neu laden“.
 
+**Permalink kopieren** legt einen Link auf diese Datei in der Vorschau in die
+Zwischenablage. Er hängt an der Datei-ID, nicht am Pfad, und funktioniert
+deshalb auch nach Umbenennen oder Verschieben; wer ihn öffnet, braucht Zugriff
+auf die Datei (in öffentlichen Links reicht der Link). Wurde vorher ein
+Abschnitt angesprungen (Inhaltsverzeichnis oder Link-Symbol an der
+Überschrift), springt der Link dorthin.
+
 ## Unterschiede zu GitHub
 
 - **Externe Bilder** (Badges von shields.io usw.) lädt OpenCloud nicht: die

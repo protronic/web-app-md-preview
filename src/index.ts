@@ -87,6 +87,38 @@ export default defineWebApplication({
     }
 
     try {
+      // Permalinks: the route of this preview with the file id and a heading.
+      const router = useRouter();
+      const fragment = (anchor: string): string => (anchor ? `#${encodeURIComponent(anchor)}` : '');
+      ocContext.permalink = (anchor) => {
+        const route = router.currentRoute.value;
+        const fileId = route.query.fileId;
+        const {href} = router.resolve({
+          name: route.name ?? routeName,
+          params: route.params,
+          query: fileId ? {fileId} : {},
+        });
+        return new URL(href, window.location.origin).href.replace(/#.*$/, '') + fragment(anchor);
+      };
+      ocContext.routeAnchor = () => {
+        const hash = router.currentRoute.value.hash.replace(/^#/, '');
+        try {
+          return decodeURIComponent(hash);
+        } catch {
+          return hash;
+        }
+      };
+      ocContext.setRouteAnchor = (anchor) => {
+        const route = router.currentRoute.value;
+        void router.replace({...route, hash: fragment(anchor)}).catch((): undefined => undefined);
+      };
+    } catch {
+      ocContext.permalink = undefined;
+      ocContext.routeAnchor = undefined;
+      ocContext.setRouteAnchor = undefined;
+    }
+
+    try {
       // The text editor (or another tab) saved the file: the preview follows.
       // Public links have no event stream; there the button "Neu laden" helps.
       const clientService = useClientService();
