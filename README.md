@@ -61,6 +61,11 @@ einer ihrer Ordner einen öffentlichen Link, geht der Permalink über diesen
 (der nächstgelegene, lesbare, nicht abgelaufene; ohne Passwort bevorzugt) und
 braucht keine Anmeldung; die Leiste meldet dann „Öffentlicher Permalink
 kopiert“. Ein solcher Link hängt am Pfad unterhalb des geteilten Ordners.
+Ein Link nur auf die Datei gibt deren Bilder nicht frei: Zeigt das Dokument
+Bilder oder verlinkt andere Dateien, nimmt der Button deshalb lieber den Link
+eines Ordners darüber und weist darauf hin, wenn es nur den Link der Datei
+gibt. Die öffentliche Ansicht über einen solchen Link erklärt fehlende Bilder
+ebenso.
 Wurde vorher ein
 Abschnitt angesprungen (Inhaltsverzeichnis oder Link-Symbol an der
 Überschrift), springt der Link dorthin.

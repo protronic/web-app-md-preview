@@ -44,6 +44,13 @@ describe('pickPublicLink', () => {
     expect(pickPublicLink([link({expirationDateTime: '2026-12-10T00:00:00Z'})], now)).toBeUndefined();
     expect(pickPublicLink([link({expirationDateTime: '2027-01-01T00:00:00Z'})], now)).toBeDefined();
   });
+  it('prefers a folder link when the document refers to other files', () => {
+    const file = link({webUrl: 'https://oc.example.com/s/File'});
+    const folder = link({webUrl: 'https://oc.example.com/s/Folder', depth: 2, itemPath: '/'});
+    expect(pickPublicLink([file, folder], Date.now(), {preferFolder: true})).toBe(folder);
+    expect(pickPublicLink([file], Date.now(), {preferFolder: true})).toBe(file);
+    expect(pickPublicLink([file, folder])).toBe(file);
+  });
   it('prefers a link without password, then the quick link', () => {
     const protectedLink = link({webUrl: 'https://oc.example.com/s/Pw', hasPassword: true, isQuickLink: true});
     const open = link({webUrl: 'https://oc.example.com/s/Open'});

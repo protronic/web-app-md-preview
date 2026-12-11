@@ -207,13 +207,31 @@ function setAnchor(anchor: string): void {
   ocContext.setRouteAnchor?.(anchor);
 }
 
-async function permalink(): Promise<{url: string; publicLink: boolean; hasPassword: boolean}> {
+/**
+ * Opened through a public link to this file alone: the link has no folder,
+ * so images next to the file are not shared. (OpenCloud's own test: a file
+ * link has no file id of its own.)
+ */
+function isSingleFileLink(): boolean {
+  const space = props.space as (SpaceResource & {fileId?: string}) | undefined;
+  return space?.driveType === 'public' && (!space.fileId || space.fileId === space.id);
+}
+
+/** The document shows images or links to other files of the space. */
+function refersToFiles(): boolean {
+  return Boolean(bodyElement.value?.querySelector('img[data-md-src], source[data-md-srcset], a[data-md-path]'));
+}
+
+async function permalink(): Promise<{url: string; publicLink: boolean; hasPassword: boolean; missingFiles: boolean}> {
   const path = props.resource?.path;
   if (ocContext.publicPermalink && props.space && path) {
-    const link = await ocContext.publicPermalink(props.space, path, currentAnchor.value);
-    if (link) return {url: link.url, publicLink: true, hasPassword: link.hasPassword};
+    const preferFolder = refersToFiles();
+    const link = await ocContext.publicPermalink(props.space, path, currentAnchor.value, {preferFolder});
+    if (link) {
+      return {url: link.url, publicLink: true, hasPassword: link.hasPassword, missingFiles: preferFolder && link.fileOnly};
+    }
   }
-  return {url: plainPermalink(), publicLink: false, hasPassword: false};
+  return {url: plainPermalink(), publicLink: false, hasPassword: false, missingFiles: false};
 }
 
 function plainPermalink(): string {
@@ -250,12 +268,16 @@ async function writeClipboard(text: string): Promise<boolean> {
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function copyPermalink(): Promise<void> {
-  const {url: link, publicLink, hasPassword} = await permalink();
+  const {url: link, publicLink, hasPassword, missingFiles} = await permalink();
   clearTimeout(copiedTimer);
   if (await writeClipboard(link)) {
     copied.value = publicLink
       ? `Öffentlicher Permalink kopiert${hasPassword ? ' (mit Passwort)' : ''}`
       : 'Permalink kopiert';
+    if (missingFiles) {
+      notice.value =
+        'Der öffentliche Link teilt nur diese Datei: Bilder und verlinkte Dateien fehlen dort. Für sie den Ordner öffentlich teilen.';
+    }
     copiedTimer = setTimeout(() => {
       copied.value = '';
     }, 2500);
@@ -295,6 +317,10 @@ async function render(): Promise<void> {
     else if (canvasElement.value) canvasElement.value.scrollTop = scrollTop;
     await enhance(bodyElement.value, {readFile: readSpaceFile, dark: dark.value, isCurrent}, images);
     if (!isCurrent()) return;
+    if (isSingleFileLink() && bodyElement.value.querySelector('.md-missing')) {
+      notice.value =
+        'Bilder fehlen, weil dieser öffentliche Link nur die Datei teilt, nicht ihren Ordner. Wer den Ordner öffentlich teilt, bekommt sie mit.';
+    }
     // Images and diagrams moved the target.
     if (anchor) scrollToAnchor(bodyElement.value, anchor);
     state.value = 'ready';

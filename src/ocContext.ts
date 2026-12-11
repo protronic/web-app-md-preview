@@ -40,13 +40,17 @@ type PermalinkFn = (anchor: string) => string;
 /**
  * Like PermalinkFn, but through a public link of the document or of a folder
  * above it, so recipients need no account. Resolves to undefined when there
- * is no usable public link (or the links cannot be read).
+ * is no usable public link (or the links cannot be read). `preferFolder`:
+ * the document refers to other files (images), which a link to the file
+ * alone does not share; `fileOnly` in the result says such a link was the
+ * only one.
  */
 type PublicPermalinkFn = (
   space: SpaceResource,
   path: string,
   anchor: string,
-) => Promise<{url: string; hasPassword: boolean} | undefined>;
+  options: {preferFolder: boolean},
+) => Promise<{url: string; hasPassword: boolean; fileOnly: boolean} | undefined>;
 
 export const ocContext: {
   readFile?: ReadFileFn;

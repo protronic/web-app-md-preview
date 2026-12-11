@@ -135,8 +135,12 @@ export default defineWebApplication({
       // A public link of the document or of a folder above it: the permalink
       // goes through it (closest link first, see pickPublicLink).
       const clientService = useClientService();
-      ocContext.publicPermalink = async (space, path, anchor) => {
+      ocContext.publicPermalink = async (space, path, anchor, {preferFolder}) => {
         if (isPublicSpaceResource(space)) return undefined;
+        // Links of the document and of every folder above it, closest first;
+        // stops at the first item with a usable link unless only the file's
+        // own link was found and a folder link is preferred.
+        const found: LinkCandidate[] = [];
         try {
           for (const [depth, itemPath] of selfAndAncestors(path).entries()) {
             let itemId: string | undefined;
@@ -151,29 +155,32 @@ export default defineWebApplication({
             }
             if (!itemId) continue;
             const {shares} = await clientService.graphAuthenticated.permissions.listPermissions(space.id, itemId);
-            const candidates: LinkCandidate[] = shares.filter(isLinkShare).map((share) => ({
-              webUrl: share.webUrl,
-              type: share.type,
-              hasPassword: share.hasPassword,
-              expirationDateTime: share.expirationDateTime,
-              isQuickLink: share.isQuickLink,
-              depth,
-              itemPath,
-            }));
-            const link = pickPublicLink(candidates);
-            if (!link) continue;
-            const driveAliasAndItem = publicDriveAliasAndItem(path, link);
-            if (!driveAliasAndItem) continue;
-            const {href} = router.resolve({name: routeName, params: {driveAliasAndItem}});
-            return {
-              url: new URL(href, window.location.origin).href.replace(/#.*$/, '') + fragment(anchor),
-              hasPassword: link.hasPassword,
-            };
+            found.push(
+              ...shares.filter(isLinkShare).map((share) => ({
+                webUrl: share.webUrl,
+                type: share.type,
+                hasPassword: share.hasPassword,
+                expirationDateTime: share.expirationDateTime,
+                isQuickLink: share.isQuickLink,
+                depth,
+                itemPath,
+              })),
+            );
+            const best = pickPublicLink(found, Date.now(), {preferFolder});
+            if (best && !(preferFolder && best.depth === 0)) break;
           }
         } catch {
-          // No permission to read the links (e.g. shared with me): the normal permalink.
+          // No permission to read the links (e.g. shared with me): what was found so far.
         }
-        return undefined;
+        const link = pickPublicLink(found, Date.now(), {preferFolder});
+        const driveAliasAndItem = link && publicDriveAliasAndItem(path, link);
+        if (!link || !driveAliasAndItem) return undefined;
+        const {href} = router.resolve({name: routeName, params: {driveAliasAndItem}});
+        return {
+          url: new URL(href, window.location.origin).href.replace(/#.*$/, '') + fragment(anchor),
+          hasPassword: link.hasPassword,
+          fileOnly: link.depth === 0,
+        };
       };
     } catch {
       ocContext.permalink = undefined;

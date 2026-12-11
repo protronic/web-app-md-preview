@@ -37,17 +37,26 @@ export function tokenFromUrl(webUrl: string): string | undefined {
 
 /**
  * The link to use: readable, not expired, closest to the document; on the
- * same item one without password, then the quick link, first.
+ * same item one without password, then the quick link, first. With
+ * `preferFolder` (the document shows images or links to other files, which a
+ * link to the file alone does not share) a link on a folder beats the link
+ * on the file itself.
  */
-export function pickPublicLink(candidates: LinkCandidate[], now = Date.now()): LinkCandidate | undefined {
+export function pickPublicLink(
+  candidates: LinkCandidate[],
+  now = Date.now(),
+  {preferFolder = false}: {preferFolder?: boolean} = {},
+): LinkCandidate | undefined {
   const usable = candidates.filter(
     (link) =>
       READABLE.has(link.type) &&
       tokenFromUrl(link.webUrl) !== undefined &&
       !(link.expirationDateTime && Date.parse(link.expirationDateTime) <= now),
   );
+  const fileOnly = (link: LinkCandidate): number => (preferFolder && link.depth === 0 ? 1 : 0);
   usable.sort(
     (a, b) =>
+      fileOnly(a) - fileOnly(b) ||
       a.depth - b.depth ||
       Number(a.hasPassword) - Number(b.hasPassword) ||
       Number(Boolean(b.isQuickLink)) - Number(Boolean(a.isQuickLink)),
