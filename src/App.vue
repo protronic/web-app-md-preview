@@ -57,6 +57,20 @@
         <span class="md-button-label">{{ showSource ? 'Vorschau anzeigen' : 'Quelltext anzeigen' }}</span>
       </button>
       <button
+        v-if="showSource"
+        type="button"
+        class="md-button md-copy-source"
+        title="Markdown-Quelltext in die Zwischenablage kopieren"
+        @click="copySource()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8V3Zm-2 4h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h9V9H6Z"
+          />
+        </svg>
+        <span class="md-button-label">Quelltext kopieren</span>
+      </button>
+      <button
         type="button"
         class="md-button md-about-button"
         title="Über GitHub-Vorschau"
@@ -266,6 +280,19 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+function confirmCopy(text: string): void {
+  clearTimeout(copiedTimer);
+  copied.value = text;
+  copiedTimer = setTimeout(() => {
+    copied.value = '';
+  }, 2500);
+}
+
+async function copySource(): Promise<void> {
+  if (await writeClipboard(source.value)) confirmCopy('Quelltext kopiert');
+  else notice.value = 'Kopieren nicht möglich: Quelltext markieren und mit Strg+C kopieren.';
+}
 
 async function copyPermalink(): Promise<void> {
   const {url: link, publicLink, hasPassword, missingFiles} = await permalink();

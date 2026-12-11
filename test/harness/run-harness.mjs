@@ -196,6 +196,15 @@ try {
   check(permalink.startsWith(BASE), `permalink should point to this preview, got ${permalink}`);
   check((await page.locator('.md-status').textContent()).includes('Permalink kopiert'), 'copy should be confirmed');
 
+  // 7c. "Quelltext kopieren" appears with the source view and copies the Markdown.
+  check((await page.locator('.md-copy-source').count()) === 0, 'copy source button only in the source view');
+  await page.click('.md-toggle-source');
+  await page.click('.md-copy-source');
+  const copiedSource = await page.evaluate(() => navigator.clipboard.readText());
+  check(copiedSource.startsWith('# Beispiel-README'), `source should be copied, got ${copiedSource.slice(0, 40)}`);
+  check((await page.locator('.md-status').textContent()).includes('Quelltext kopiert'), 'source copy should be confirmed');
+  await page.click('.md-toggle-source');
+
   // 8. External links open in a new tab without opener.
   const externalLink = await page.evaluate(() => {
     const link = [...document.querySelectorAll('.markdown-body a')].find((a) => a.textContent === 'OpenCloud');
