@@ -182,6 +182,11 @@ try {
   // The footnotes end the document: scrolled into view, not necessarily to the top.
   check(footnoteTop !== null && footnoteTop >= 0 && footnoteTop < 820, `footnote link should scroll, top ${footnoteTop}`);
 
+  // 7a. "Bearbeiten" opens the text editor (write permission in the harness).
+  check((await page.getAttribute('.md-edit', 'href')) === '/text-editor/harness/README.md', 'edit button should link to the editor');
+  await page.click('.md-edit');
+  check((await page.evaluate(() => window.editorOpened)) === 1, 'edit button should open the editor in the same tab');
+
   // 7b. "Permalink kopieren": the link of this preview plus the heading jumped to last.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('a[href="#mathematik"]');

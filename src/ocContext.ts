@@ -53,6 +53,13 @@ export const ocContext: {
   openPath?: OpenPathFn;
   onFileChanged?: OnFileChangedFn;
   permalink?: PermalinkFn;
+  /**
+   * Address of this document in OpenCloud's text editor (same file, same way
+   * back to the folder); undefined when the editor app is not installed.
+   */
+  editorHref?: () => string | undefined;
+  /** Opens this document in the text editor (same tab). */
+  openEditor?: () => void;
   publicPermalink?: PublicPermalinkFn;
   /** Fragment of the current URL (without `#`), e.g. from an opened permalink. */
   routeAnchor?: () => string;

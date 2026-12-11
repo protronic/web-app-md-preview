@@ -16,6 +16,8 @@ import {ocContext} from './ocContext';
 import {type LinkCandidate, pickPublicLink, publicDriveAliasAndItem, selfAndAncestors} from './publicLink';
 
 const appId = 'md-preview';
+/** Route of the core text editor app (id `text-editor`), which edits Markdown. */
+const EDITOR_ROUTE = 'text-editor';
 
 export default defineWebApplication({
   setup() {
@@ -114,6 +116,22 @@ export default defineWebApplication({
         void router.replace({...route, hash: fragment(anchor)}).catch((): undefined => undefined);
       };
 
+      // "Bearbeiten": the core text editor (Markdown mode) on the same route
+      // params and query, so its close button leads back to the folder.
+      const editorRoute = (): Parameters<typeof router.push>[0] | undefined => {
+        if (!router.hasRoute(EDITOR_ROUTE)) return undefined;
+        const route = router.currentRoute.value;
+        return {name: EDITOR_ROUTE, params: route.params, query: route.query};
+      };
+      ocContext.editorHref = () => {
+        const target = editorRoute();
+        return target ? router.resolve(target).href : undefined;
+      };
+      ocContext.openEditor = () => {
+        const target = editorRoute();
+        if (target) void router.push(target).catch((): undefined => undefined);
+      };
+
       // A public link of the document or of a folder above it: the permalink
       // goes through it (closest link first, see pickPublicLink).
       const clientService = useClientService();
@@ -159,6 +177,8 @@ export default defineWebApplication({
       };
     } catch {
       ocContext.permalink = undefined;
+      ocContext.editorHref = undefined;
+      ocContext.openEditor = undefined;
       ocContext.publicPermalink = undefined;
       ocContext.routeAnchor = undefined;
       ocContext.setRouteAnchor = undefined;

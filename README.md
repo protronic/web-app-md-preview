@@ -45,7 +45,9 @@ Repositorys), bei Freigaben und öffentlichen Links auf deren Wurzel.
 
 ### Bedienung
 
-Leiste oben: Dateiname, **Neu laden**, **Quelltext anzeigen** (zeigt das rohe
+Leiste oben: Dateiname, **Bearbeiten** (öffnet die Datei im Texteditor von
+OpenCloud; nur mit Schreibrecht, mit Strg-Klick in einem neuen Tab),
+**Neu laden**, **Quelltext anzeigen** (zeigt das rohe
 Markdown) und **?** mit Versionsangaben und dem Hinweis „Vorschau wie auf
 GitHub; Abweichungen möglich“. Speichert jemand die Datei (z. B. im Texteditor
 in einem anderen Tab), lädt die Vorschau sie von selbst neu; in öffentlichen

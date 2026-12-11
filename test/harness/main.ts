@@ -85,6 +85,13 @@ ocContext.openPath = async (_space, path, {hash, folder}) => {
 };
 
 const changeListeners = new Set<(itemId: string) => void>();
+// "Bearbeiten": the harness records the call instead of opening an editor.
+ocContext.editorHref = () => '/text-editor/harness/README.md';
+ocContext.openEditor = () => {
+  (window as unknown as {editorOpened?: number}).editorOpened =
+    ((window as unknown as {editorOpened?: number}).editorOpened ?? 0) + 1;
+};
+
 ocContext.onFileChanged = (callback) => {
   changeListeners.add(callback);
   return () => changeListeners.delete(callback);
@@ -100,7 +107,7 @@ const Host = defineComponent({
       h(App, {
         key: resource.value.id,
         currentContent: content.value,
-        isReadOnly: true,
+        isReadOnly: false,
         resource: resource.value,
         space,
       });

@@ -8,6 +8,20 @@
     <div class="md-toolbar" role="toolbar" aria-label="GitHub-Vorschau">
       <span class="md-file-name" :title="docPath">{{ fileName }}</span>
       <span class="md-status" aria-live="polite">{{ statusText }}</span>
+      <a
+        v-if="editorHref"
+        class="md-button md-edit"
+        :href="editorHref"
+        title="Im Texteditor bearbeiten"
+        @click="onEdit"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M16.3 3.3a2.5 2.5 0 0 1 3.5 0l.9.9a2.5 2.5 0 0 1 0 3.5L9.4 19 4 20l1-5.4L16.3 3.3Zm2.1 1.4a.5.5 0 0 0-.7 0l-1.3 1.3 1.6 1.6 1.3-1.3a.5.5 0 0 0 0-.7l-.9-.9ZM16.6 9 15 7.4l-8.2 8.2-.4 2 2-.4L16.6 9Z"
+          />
+        </svg>
+        <span class="md-button-label">Bearbeiten</span>
+      </a>
       <button type="button" class="md-button md-reload" :disabled="reloading" @click="reload()">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -167,6 +181,17 @@ function detectDark(): boolean {
   const scheme = root.dataset.colorScheme || root.style.colorScheme;
   if (scheme) return scheme === 'dark';
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+}
+
+/** Only with write permission (AppWrapper's isReadOnly) and an editor app. */
+const editorHref = computed(() => (props.isReadOnly ? undefined : ocContext.editorHref?.()));
+
+function onEdit(event: MouseEvent): void {
+  // Ctrl/Cmd/Shift/middle click: the browser opens the link in a new tab.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  if (!ocContext.openEditor) return;
+  event.preventDefault();
+  ocContext.openEditor();
 }
 
 /** Heading the reader jumped to last; goes into the permalink. */
@@ -446,6 +471,7 @@ watch(
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .md-button:hover:not(:disabled),
