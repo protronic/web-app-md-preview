@@ -54,7 +54,12 @@ Links (ohne Ereignisstrom) hilft „Neu laden“.
 **Permalink kopieren** legt einen Link auf diese Datei in der Vorschau in die
 Zwischenablage. Er hängt an der Datei-ID, nicht am Pfad, und funktioniert
 deshalb auch nach Umbenennen oder Verschieben; wer ihn öffnet, braucht Zugriff
-auf die Datei (in öffentlichen Links reicht der Link). Wurde vorher ein
+auf die Datei (in öffentlichen Links reicht der Link). Hat die Datei oder
+einer ihrer Ordner einen öffentlichen Link, geht der Permalink über diesen
+(der nächstgelegene, lesbare, nicht abgelaufene; ohne Passwort bevorzugt) und
+braucht keine Anmeldung; die Leiste meldet dann „Öffentlicher Permalink
+kopiert“. Ein solcher Link hängt am Pfad unterhalb des geteilten Ordners.
+Wurde vorher ein
 Abschnitt angesprungen (Inhaltsverzeichnis oder Link-Symbol an der
 Überschrift), springt der Link dorthin.
 

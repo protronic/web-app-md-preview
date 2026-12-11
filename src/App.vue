@@ -173,8 +173,8 @@ function detectDark(): boolean {
 const currentAnchor = ref('');
 const permalinkTitle = computed(() =>
   currentAnchor.value
-    ? `Link auf diese Datei in der Vorschau kopieren, mit dem Abschnitt #${currentAnchor.value}`
-    : 'Link auf diese Datei in der Vorschau kopieren',
+    ? `Link auf diese Datei in der Vorschau kopieren (über den öffentlichen Link, falls es einen gibt), mit dem Abschnitt #${currentAnchor.value}`
+    : 'Link auf diese Datei in der Vorschau kopieren (über den öffentlichen Link, falls es einen gibt)',
 );
 
 function setAnchor(anchor: string): void {
@@ -182,7 +182,16 @@ function setAnchor(anchor: string): void {
   ocContext.setRouteAnchor?.(anchor);
 }
 
-function permalink(): string {
+async function permalink(): Promise<{url: string; publicLink: boolean; hasPassword: boolean}> {
+  const path = props.resource?.path;
+  if (ocContext.publicPermalink && props.space && path) {
+    const link = await ocContext.publicPermalink(props.space, path, currentAnchor.value);
+    if (link) return {url: link.url, publicLink: true, hasPassword: link.hasPassword};
+  }
+  return {url: plainPermalink(), publicLink: false, hasPassword: false};
+}
+
+function plainPermalink(): string {
   if (ocContext.permalink) return ocContext.permalink(currentAnchor.value);
   const url = new URL(window.location.href);
   url.hash = currentAnchor.value ? encodeURIComponent(currentAnchor.value) : '';
@@ -216,10 +225,12 @@ async function writeClipboard(text: string): Promise<boolean> {
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
 async function copyPermalink(): Promise<void> {
-  const link = permalink();
+  const {url: link, publicLink, hasPassword} = await permalink();
   clearTimeout(copiedTimer);
   if (await writeClipboard(link)) {
-    copied.value = 'Permalink kopiert';
+    copied.value = publicLink
+      ? `Öffentlicher Permalink kopiert${hasPassword ? ' (mit Passwort)' : ''}`
+      : 'Permalink kopiert';
     copiedTimer = setTimeout(() => {
       copied.value = '';
     }, 2500);

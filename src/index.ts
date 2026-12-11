@@ -8,11 +8,12 @@ import {
   useClientService,
   useRouter,
 } from '@opencloud-eu/web-pkg';
-import {isPublicSpaceResource} from '@opencloud-eu/web-client';
+import {isLinkShare, isPublicSpaceResource, ShareTypes} from '@opencloud-eu/web-client';
 import {useGettext} from 'vue3-gettext';
 import App from './App.vue';
 import {isMarkdownPath} from './markdown/paths';
 import {ocContext} from './ocContext';
+import {type LinkCandidate, pickPublicLink, publicDriveAliasAndItem, selfAndAncestors} from './publicLink';
 
 const appId = 'md-preview';
 
@@ -112,8 +113,53 @@ export default defineWebApplication({
         const route = router.currentRoute.value;
         void router.replace({...route, hash: fragment(anchor)}).catch((): undefined => undefined);
       };
+
+      // A public link of the document or of a folder above it: the permalink
+      // goes through it (closest link first, see pickPublicLink).
+      const clientService = useClientService();
+      ocContext.publicPermalink = async (space, path, anchor) => {
+        if (isPublicSpaceResource(space)) return undefined;
+        try {
+          for (const [depth, itemPath] of selfAndAncestors(path).entries()) {
+            let itemId: string | undefined;
+            if (itemPath === '/') {
+              // Only project spaces have links on their root.
+              if (space.driveType !== 'project') break;
+              itemId = space.id;
+            } else {
+              const info = await clientService.webdav.getFileInfo(space, {path: itemPath});
+              if (!info.shareTypes?.includes(ShareTypes.link.value)) continue;
+              itemId = info.fileId;
+            }
+            if (!itemId) continue;
+            const {shares} = await clientService.graphAuthenticated.permissions.listPermissions(space.id, itemId);
+            const candidates: LinkCandidate[] = shares.filter(isLinkShare).map((share) => ({
+              webUrl: share.webUrl,
+              type: share.type,
+              hasPassword: share.hasPassword,
+              expirationDateTime: share.expirationDateTime,
+              isQuickLink: share.isQuickLink,
+              depth,
+              itemPath,
+            }));
+            const link = pickPublicLink(candidates);
+            if (!link) continue;
+            const driveAliasAndItem = publicDriveAliasAndItem(path, link);
+            if (!driveAliasAndItem) continue;
+            const {href} = router.resolve({name: routeName, params: {driveAliasAndItem}});
+            return {
+              url: new URL(href, window.location.origin).href.replace(/#.*$/, '') + fragment(anchor),
+              hasPassword: link.hasPassword,
+            };
+          }
+        } catch {
+          // No permission to read the links (e.g. shared with me): the normal permalink.
+        }
+        return undefined;
+      };
     } catch {
       ocContext.permalink = undefined;
+      ocContext.publicPermalink = undefined;
       ocContext.routeAnchor = undefined;
       ocContext.setRouteAnchor = undefined;
     }

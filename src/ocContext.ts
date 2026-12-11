@@ -37,11 +37,23 @@ type OnFileChangedFn = (callback: (itemId: string) => void) => () => void;
  */
 type PermalinkFn = (anchor: string) => string;
 
+/**
+ * Like PermalinkFn, but through a public link of the document or of a folder
+ * above it, so recipients need no account. Resolves to undefined when there
+ * is no usable public link (or the links cannot be read).
+ */
+type PublicPermalinkFn = (
+  space: SpaceResource,
+  path: string,
+  anchor: string,
+) => Promise<{url: string; hasPassword: boolean} | undefined>;
+
 export const ocContext: {
   readFile?: ReadFileFn;
   openPath?: OpenPathFn;
   onFileChanged?: OnFileChangedFn;
   permalink?: PermalinkFn;
+  publicPermalink?: PublicPermalinkFn;
   /** Fragment of the current URL (without `#`), e.g. from an opened permalink. */
   routeAnchor?: () => string;
   /** Shows the heading the reader jumped to in the URL (replaces, no history entry). */
